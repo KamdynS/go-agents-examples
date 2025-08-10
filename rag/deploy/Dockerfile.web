@@ -1,0 +1,11 @@
+FROM node:20-alpine AS builder
+WORKDIR /web
+COPY go-agents-example-repos/rag/web/ ./
+RUN corepack enable && pnpm install --frozen-lockfile && pnpm build
+
+FROM nginx:1.27-alpine
+COPY --from=builder /web/dist/ /usr/share/nginx/html
+EXPOSE 80
+CMD ["nginx", "-g", "daemon off;"]
+
+

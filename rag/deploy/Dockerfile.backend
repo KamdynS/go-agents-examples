@@ -1,0 +1,25 @@
+FROM golang:1.24 AS builder
+
+WORKDIR /workspace
+
+# Bring in library and app source
+COPY go-agents/ ./go-agents/
+COPY go-agents-example-repos/rag/basic-rag-backend/ ./app/
+
+WORKDIR /workspace/app
+
+# Rewrite local replace path to the copied library path inside the container
+RUN sed -i 's|replace github.com/KamdynS/go-agents => .*|replace github.com/KamdynS/go-agents => /workspace/go-agents|' go.mod
+
+RUN go mod tidy
+
+RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
+    go build -tags "adapters_pgvector adapters_redis" -o /bin/rag-svc ./cmd/rag-svc
+
+FROM gcr.io/distroless/base-debian12
+COPY --from=builder /bin/rag-svc /bin/rag-svc
+EXPOSE 8081
+USER nonroot:nonroot
+ENTRYPOINT ["/bin/rag-svc"]
+
+

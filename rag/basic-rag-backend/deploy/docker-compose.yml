@@ -1,0 +1,32 @@
+version: '3.9'
+services:
+  postgres:
+    image: ankane/pgvector
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_USER: postgres
+      POSTGRES_DB: rag
+    ports:
+      - "5433:5432"
+  redis:
+    image: redis:7
+    ports:
+      - "6379:6379"
+  rag-svc:
+    build:
+      context: ..
+      dockerfile: deploy/dockerfile.rag
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/rag?sslmode=disable
+      REDIS_ADDR: redis:6379
+      REDIS_PREFIX: agents
+      HTTP_PORT: "8081"
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
+      PGVECTOR_TABLE: documents
+    depends_on:
+      - postgres
+      - redis
+    ports:
+      - "8081:8081"
+
